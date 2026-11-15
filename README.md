@@ -28,9 +28,12 @@ a multiplayer Spelunky, Worms, platformer ?
   - manage a server state and propagates it.
 
 - art style/direction
-  - everything that can be made with pixels should be made with pixels (no image files)
-  - follow a strict color palette (to be defined)
-  -
+  - everything that can be made with pixels should be made with pixels
+  - no pre-baked asset files: no images, models, captured splats, etc. committed to the repo or downloaded.
+    - everything is procedurally generated (from the seed when it is seed-driven).
+    - generating textures, sprite sheets, splat buffers, etc. at runtime (and caching them) is allowed.
+  - follow a strict color palette (to be defined); every rendering path, including 3D / splat effects, gets quantized to it.
+  - 3D effects (terrain blobs, explosions, smoke, debris) may use procedural gaussian splats rendered in a pixel-art style, see [docs/gaussian-splats.md](docs/gaussian-splats.md).
 
 ### Tech stack
 
