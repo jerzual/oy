@@ -1,7 +1,7 @@
 import type { FC, InputHTMLAttributes, Ref } from "react";
 import { cx } from "../../styled-system/css";
 import { input, type InputVariantProps } from "../../styled-system/recipes";
-import { useFormField } from "./FormField";
+import { useFieldControlProps } from "./FormField";
 
 export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
 	InputVariantProps & {
@@ -10,18 +10,6 @@ export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
 	};
 
 /** Styled `<input>`. Inside a `FormField`, its id and aria attributes are wired automatically. */
-export const Input: FC<InputProps> = ({ size, invalid, className, ...props }) => {
-	const field = useFormField();
-	const isInvalid = invalid ?? field?.invalid ?? false;
-	return (
-		<input
-			id={field?.id}
-			aria-describedby={field?.describedBy}
-			aria-invalid={isInvalid || undefined}
-			required={field?.required || undefined}
-			disabled={field?.disabled || undefined}
-			className={cx(input({ size }), className)}
-			{...props}
-		/>
-	);
-};
+export const Input: FC<InputProps> = ({ size, invalid, className, ...props }) => (
+	<input {...useFieldControlProps(invalid)} className={cx(input({ size }), className)} {...props} />
+);

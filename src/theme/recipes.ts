@@ -88,46 +88,51 @@ export const button = defineRecipe({
 	defaultVariants: { variant: "primary", size: "md" },
 });
 
+/** Shared look of text-like fields (input, select). */
+const fieldStyles = {
+	display: "block",
+	w: "full",
+	minW: 0,
+	appearance: "none",
+	fontFamily: "pixel",
+	lineHeight: "normal",
+	bg: "bg.subtle",
+	color: "fg",
+	outline: "none",
+	pixelCorners: "sm",
+	backgroundImage: lip("bg.emphasis"),
+	transitionProperty: "background-color",
+	transitionDuration: "fast",
+	transitionTimingFunction: "pixel",
+	_placeholder: { color: "fg.placeholder", opacity: 1 },
+	_hover: { bg: "bg.muted" },
+	_focus: { bg: "bg.muted", backgroundImage: lip("primary") },
+	_invalid: {
+		backgroundImage: lip("danger"),
+		_focus: { backgroundImage: lip("danger") },
+	},
+	_disabled: {
+		color: "fg.disabled",
+		cursor: "not-allowed",
+		backgroundImage: "none",
+		_hover: { bg: "bg.subtle" },
+	},
+	_readOnly: { backgroundImage: "none" },
+} as const;
+
+const fieldSizes = {
+	sm: { px: "2", pt: "2", pb: "3", fontSize: "xs" },
+	md: { px: "3", pt: "3", pb: "4", fontSize: "sm" },
+	lg: { px: "4", pt: "4", pb: "5", fontSize: "md" },
+} as const;
+
 export const input = defineRecipe({
 	className: "input",
 	description: "Flat text field, the lip lights up on focus",
 	jsx: ["Input"],
-	base: {
-		display: "block",
-		w: "full",
-		minW: 0,
-		appearance: "none",
-		fontFamily: "pixel",
-		lineHeight: "normal",
-		bg: "bg.subtle",
-		color: "fg",
-		outline: "none",
-		pixelCorners: "sm",
-		backgroundImage: lip("bg.emphasis"),
-		transitionProperty: "background-color",
-		transitionDuration: "fast",
-		transitionTimingFunction: "pixel",
-		_placeholder: { color: "fg.placeholder", opacity: 1 },
-		_hover: { bg: "bg.muted" },
-		_focus: { bg: "bg.muted", backgroundImage: lip("primary") },
-		_invalid: {
-			backgroundImage: lip("danger"),
-			_focus: { backgroundImage: lip("danger") },
-		},
-		_disabled: {
-			color: "fg.disabled",
-			cursor: "not-allowed",
-			backgroundImage: "none",
-			_hover: { bg: "bg.subtle" },
-		},
-		_readOnly: { backgroundImage: "none" },
-	},
+	base: fieldStyles,
 	variants: {
-		size: {
-			sm: { px: "2", pt: "2", pb: "3", fontSize: "xs" },
-			md: { px: "3", pt: "3", pb: "4", fontSize: "sm" },
-			lg: { px: "4", pt: "4", pb: "5", fontSize: "md" },
-		},
+		size: fieldSizes,
 	},
 	defaultVariants: { size: "md" },
 });
@@ -172,6 +177,23 @@ export const formField = defineSlotRecipe({
 			_before: { content: '"!"', bg: "danger", color: "danger.fg", px: "1" },
 		},
 	},
+	variants: {
+		layout: {
+			stacked: {},
+			// label and control on one row (toggles, short selects), hint/error below
+			inline: {
+				root: {
+					display: "grid",
+					gridTemplateColumns: "1fr auto",
+					alignItems: "center",
+					columnGap: "4",
+				},
+				hint: { gridColumn: "1 / -1" },
+				error: { gridColumn: "1 / -1" },
+			},
+		},
+	},
+	defaultVariants: { layout: "stacked" },
 });
 
 export const card = defineSlotRecipe({
@@ -291,6 +313,177 @@ export const modal = defineSlotRecipe({
 			sm: { root: { maxW: "xs" } },
 			md: { root: { maxW: "md" } },
 			lg: { root: { maxW: "lg" } },
+		},
+	},
+	defaultVariants: { size: "md" },
+});
+
+export const toggle = defineRecipe({
+	className: "toggle",
+	description: "On/off switch, a checkbox with a sliding pixel block",
+	jsx: ["Toggle"],
+	base: {
+		position: "relative",
+		display: "inline-block",
+		flexShrink: 0,
+		w: "12",
+		h: "6",
+		m: 0,
+		appearance: "none",
+		cursor: "pointer",
+		outline: "none",
+		bg: "bg.subtle",
+		pixelCorners: "sm",
+		transitionProperty: "background-color",
+		transitionDuration: "fast",
+		transitionTimingFunction: "pixel",
+		_before: {
+			content: '""',
+			position: "absolute",
+			top: "1",
+			left: "1",
+			w: "4",
+			h: "4",
+			bg: "fg.subtle",
+			transitionProperty: "transform, background-color",
+			transitionDuration: "normal",
+			transitionTimingFunction: "pixel",
+		},
+		_hover: { bg: "bg.muted" },
+		_focusVisible: { backgroundImage: lip("focusRing") },
+		_checked: {
+			bg: "primary",
+			_before: { transform: "translateX(token(spacing.6))", bg: "primary.fg" },
+			_hover: { bg: "primary.hover" },
+		},
+		_disabled: {
+			cursor: "not-allowed",
+			bg: "bg.subtle",
+			_before: { bg: "fg.disabled" },
+			_hover: { bg: "bg.subtle" },
+		},
+	},
+});
+
+/** Styles for both the WebKit and Firefox pseudo-elements of a range input. */
+const rangeTrack = <T extends object>(styles: T) => ({
+	"&::-webkit-slider-runnable-track": styles,
+	"&::-moz-range-track": styles,
+});
+const rangeThumb = <T extends object>(styles: T) => ({
+	"&::-webkit-slider-thumb": styles,
+	"&::-moz-range-thumb": styles,
+});
+/** Track painted as a hard-stop bar, filled up to `--slider-fill` (set by the component). */
+const rangeFill = (fill: string) => ({
+	background: `linear-gradient(to right, {colors.${fill}} var(--slider-fill, 0%), {colors.bg.muted} var(--slider-fill, 0%))`,
+});
+
+export const slider = defineSlotRecipe({
+	className: "slider",
+	description: "Range input: hard-stop fill bar and a tall block thumb",
+	jsx: ["Slider"],
+	slots: ["root", "control", "value"],
+	base: {
+		root: { display: "flex", alignItems: "center", gap: "3", w: "full", minW: 0 },
+		control: {
+			flex: 1,
+			minW: 0,
+			h: "6",
+			m: 0,
+			appearance: "none",
+			bg: "transparent",
+			cursor: "pointer",
+			outline: "none",
+			...rangeTrack({ h: "3", ...rangeFill("primary") }),
+			...rangeThumb({
+				appearance: "none",
+				w: "3",
+				h: "6",
+				// center the 24px thumb on the 12px track (webkit only, firefox centers it)
+				mt: "calc((token(spacing.3) - token(spacing.6)) / 2)",
+				bg: "fg",
+				border: "none",
+				borderRadius: "none",
+				transitionProperty: "background-color",
+				transitionDuration: "fast",
+				transitionTimingFunction: "pixel",
+			}),
+			_hover: rangeThumb({ bg: "primary.hover" }),
+			_focusVisible: rangeThumb({ bg: "primary.hover" }),
+			_disabled: {
+				cursor: "not-allowed",
+				...rangeTrack(rangeFill("fg.disabled")),
+				...rangeThumb({ bg: "fg.disabled" }),
+			},
+		},
+		value: {
+			minW: "12",
+			fontSize: "xs",
+			lineHeight: "none",
+			textAlign: "right",
+			color: "fg.muted",
+			fontVariantNumeric: "tabular-nums",
+		},
+	},
+});
+
+export const select = defineSlotRecipe({
+	className: "select",
+	description: "Native <select> with the field look and a pixel chevron",
+	jsx: ["Select"],
+	slots: ["root", "control", "indicator"],
+	base: {
+		root: { position: "relative", display: "block", w: "full", minW: 0 },
+		control: {
+			...fieldStyles,
+			pr: "10",
+			cursor: "pointer",
+			"& option": { bg: "bg.subtle", color: "fg" },
+			// customizable select (Chromium): style the dropdown itself as a flat pixel panel
+			"@supports (appearance: base-select)": {
+				"&, &::picker(select)": { appearance: "base-select" },
+				"&::picker-icon": { display: "none" },
+				"&::picker(select)": {
+					mt: "1",
+					p: "1",
+					border: "none",
+					bg: "bg.subtle",
+					color: "fg",
+					pixelCorners: "sm",
+				},
+				"& option": {
+					px: "2",
+					py: "2",
+					fontFamily: "pixel",
+					cursor: "pointer",
+					outline: "none",
+					_hover: { bg: "bg.muted" },
+					_focusVisible: { bg: "bg.muted" },
+					_checked: { bg: "primary", color: "primary.fg" },
+					"&::checkmark": { display: "none" },
+				},
+			},
+		},
+		indicator: {
+			position: "absolute",
+			top: "calc(50% - 2px)",
+			right: "3",
+			w: "3",
+			h: "1.5",
+			transform: "translateY(-50%)",
+			bg: "fg.muted",
+			pointerEvents: "none",
+			// 3-step pixel chevron pointing down
+			clipPath:
+				"polygon(0 0, 100% 0, 100% 33.33%, 83.33% 33.33%, 83.33% 66.67%, 66.67% 66.67%, 66.67% 100%, 33.33% 100%, 33.33% 66.67%, 16.67% 66.67%, 16.67% 33.33%, 0 33.33%)",
+		},
+	},
+	variants: {
+		size: {
+			sm: { control: { ...fieldSizes.sm, pr: "8" } },
+			md: { control: { ...fieldSizes.md, pr: "10" } },
+			lg: { control: { ...fieldSizes.lg, pr: "12" } },
 		},
 	},
 	defaultVariants: { size: "md" },

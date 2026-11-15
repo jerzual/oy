@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, type FC, type ReactNode } from "react";
 import { cx } from "../../styled-system/css";
-import { formField } from "../../styled-system/recipes";
+import { formField, type FormFieldVariantProps } from "../../styled-system/recipes";
 import { Label } from "./Label";
 
 interface FormFieldContextValue {
@@ -16,7 +16,23 @@ const FormFieldContext = createContext<FormFieldContextValue | null>(null);
 /** Wiring (id, aria-describedby, aria-invalid…) for a control rendered inside a `FormField`. */
 export const useFormField = () => useContext(FormFieldContext);
 
-export interface FormFieldProps {
+/**
+ * Props to spread on a form control so it picks up the surrounding `FormField`
+ * (id, aria-describedby, aria-invalid, required, disabled). Explicit props spread after win.
+ */
+export const useFieldControlProps = (invalid?: boolean) => {
+	const field = useFormField();
+	const isInvalid = invalid ?? field?.invalid ?? false;
+	return {
+		id: field?.id,
+		"aria-describedby": field?.describedBy,
+		"aria-invalid": isInvalid || undefined,
+		required: field?.required || undefined,
+		disabled: field?.disabled || undefined,
+	};
+};
+
+export interface FormFieldProps extends FormFieldVariantProps {
 	label: ReactNode;
 	/** id of the control, generated when omitted */
 	id?: string;
@@ -36,6 +52,7 @@ export const FormField: FC<FormFieldProps> = ({
 	error,
 	required = false,
 	disabled = false,
+	layout,
 	className,
 	children,
 }) => {
@@ -44,7 +61,7 @@ export const FormField: FC<FormFieldProps> = ({
 	const hintId = hint ? `${controlId}-hint` : undefined;
 	const errorId = error ? `${controlId}-error` : undefined;
 	const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
-	const classes = formField();
+	const classes = formField({ layout });
 
 	return (
 		<FormFieldContext.Provider

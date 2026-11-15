@@ -3,7 +3,17 @@ import { defineConfig, defineGlobalStyles, defineKeyframes, defineTextStyles } f
 import { tokens } from "./src/theme/tokens";
 import { semanticTokens } from "./src/theme/semantic-tokens";
 import { pixelCorners } from "./src/theme/utilities";
-import { button, card, formField, input, label, modal } from "./src/theme/recipes";
+import {
+	button,
+	card,
+	formField,
+	input,
+	label,
+	modal,
+	select,
+	slider,
+	toggle,
+} from "./src/theme/recipes";
 
 const keyframes = defineKeyframes({
 	"pixel-pop": {
@@ -107,8 +117,8 @@ export default defineConfig({
 		semanticTokens,
 		keyframes,
 		textStyles,
-		recipes: { button, input, label },
-		slotRecipes: { formField, card, modal },
+		recipes: { button, input, label, toggle },
+		slotRecipes: { formField, card, modal, slider, select },
 	},
 
 	utilities: {
@@ -116,6 +126,9 @@ export default defineConfig({
 	},
 
 	globalCss,
+
+	// design-system components pass variants dynamically, emit every recipe variant
+	staticCss: { recipes: "*" },
 
 	// The output directory for your css system
 	outdir: "styled-system",

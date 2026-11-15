@@ -4,3 +4,6 @@ export * from "./FormField";
 export * from "./Input";
 export * from "./Label";
 export * from "./Modal";
+export * from "./Select";
+export * from "./Slider";
+export * from "./Toggle";
