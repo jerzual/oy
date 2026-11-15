@@ -5,10 +5,21 @@ a multi-player procedural platformer prototype
 ## Inspiration
 
 see it as a clone of spelunky and worms without the turns.
+rogue-like / metroidvania / arena twin stick shooter in a science-fiction cyberpunk setting
 
 ### Gameplay
 
-a multiplayer Spelunky, Worms, platformer ?
+- user actions
+  - move
+  - jump
+  - double jump
+  - shoot gun
+  - melee attack
+  - dash
+- levels
+  - platforming / puzzles
+  - multiplayer arena
+  - bosses
 
 ### Principles
 
@@ -29,10 +40,16 @@ a multiplayer Spelunky, Worms, platformer ?
 
 - art style/direction
   - everything that can be made with pixels should be made with pixels
-  - no pre-baked asset files: no images, models, captured splats, etc. committed to the repo or downloaded.
+  - no pre-baked game assets: no images, models, captured splats, etc. committed to the repo or downloaded.
     - everything is procedurally generated (from the seed when it is seed-driven).
     - generating textures, sprite sheets, splat buffers, etc. at runtime (and caching them) is allowed.
-  - follow a strict color palette (to be defined); every rendering path, including 3D / splat effects, gets quantized to it.
+    - the rule is for game assets, exceptions:
+      - the UI (menus, screens) may use packaged assets, e.g. the pixel font.
+      - reference images in [docs/inspiration](docs/inspiration/README.md), never shipped.
+      - `__generated__` folders: images rendered by unit tests for visual checks, git-ignored.
+  - follow a strict color palette; every rendering path, including 3D / splat effects, gets quantized to it.
+    - game graphics: [DawnBringer 16](https://lospec.com/palette-list/dawnbringer-16) (`src/models/Colors.enum.ts`).
+    - UI: [catppuccin](https://catppuccin.com/palette/) flavors, selectable in the options screen.
   - 3D effects (terrain blobs, explosions, smoke, debris) may use procedural gaussian splats rendered in a pixel-art style, see [docs/gaussian-splats.md](docs/gaussian-splats.md).
 
 ### Tech stack
@@ -40,21 +57,40 @@ a multiplayer Spelunky, Worms, platformer ?
 #### Runtime deps
 
 - [three.js](https://threejs.org) for rendering (2D sprites/tiles with an orthographic camera, plus procedural splat effects)
-- [matter-js](<>) for physics
-- [ws](<>): for communication
-- [colyseus](https://docs.colyseus.io) mmo server and communication
-- reactive-state: used to manage server state and client state.
-- [express](https://expressjs.com/): web server
+- [matter-js](https://brm.io/matter-js/) for physics
+- [colyseus](https://docs.colyseus.io) multiplayer server and room state sync, over [ws](https://github.com/websockets/ws) websockets
+- [zustand](https://zustand.docs.pmnd.rs/) for client state (`src/stores`), server state is the colyseus room schema (`src/server/schemas.ts`)
+- [seedrandom](https://github.com/davidbau/seedrandom) for seeded procedural generation
+- [express](https://expressjs.com/): web server, with server-side rendering of the UI
 - [react](https://react.dev/) with tsx for ui / site rendering, [react-router](https://reactrouter.com/) for routing
-- [pandacss](https://panda-css.com/) for styling components
+- [pandacss](https://panda-css.com/) for styling components: brutalist / pixel-art design system in `src/theme` (tokens, recipes) and `src/elements` (components)
+- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) pixel font, via [fontsource](https://fontsource.org/)
 
 #### Development tools
 
-- Typescript, node.js,
+- Typescript, node.js 26, pnpm 12
 
-| tool | description    |
-| ---- | -------------- |
-| jest | test framework |
+| tool                                                                                                  | description                         |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [vite](https://vite.dev/)                                                                             | dev server and builds (client, ssr) |
+| [vitest](https://vitest.dev/)                                                                         | unit test framework                 |
+| [testing-library](https://testing-library.com/)                                                       | react component tests               |
+| [playwright](https://playwright.dev/)                                                                 | end-to-end tests                    |
+| [oxlint](https://oxc.rs/docs/guide/usage/linter) / [oxfmt](https://oxc.rs/docs/guide/usage/formatter) | linter / formatter                  |
+| [husky](https://typicode.github.io/husky/) + lint-staged                                              | pre-commit hooks                    |
+
+#### Scripts
+
+| command           | description                              |
+| ----------------- | ---------------------------------------- |
+| `pnpm dev`        | vite dev server for the client           |
+| `pnpm dev:server` | colyseus + express server, in watch mode |
+| `pnpm build`      | build client, ssr bundle and server      |
+| `pnpm start`      | run the production server                |
+| `pnpm test`       | unit tests                               |
+| `pnpm e2e`        | end-to-end tests                         |
+| `pnpm lint`       | lint                                     |
+| `pnpm format`     | format                                   |
 
 ## architecture
 
@@ -81,3 +117,13 @@ a multiplayer Spelunky, Worms, platformer ?
   - entities[]
   - levels[]
   - view
+
+### Current implementation
+
+- server: one colyseus `GameRoom` per world, its state (`GameRoomState`) holds
+  - seed
+  - gameMode
+  - players (map by session id: name, position, velocity, life, score, gold)
+- client: zustand stores
+  - `useGameStore`: app status, hero, lobby, current game (entities, frame)
+  - `useSettingsStore`: player preferences (controls, theme, volumes, display), persisted in localStorage
