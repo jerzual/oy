@@ -2,8 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, test, expect } from "vitest";
 import { OptionsScreen } from "./OptionsScreen";
+import { defaultSettings, useSettingsStore } from "../stores";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	useSettingsStore.setState(defaultSettings);
+	localStorage.clear();
+});
 
 const renderScreen = () =>
 	render(
@@ -36,11 +41,21 @@ describe("OptionsScreen", () => {
 		expect((music as HTMLInputElement).style.getPropertyValue("--slider-fill")).toBe("35%");
 	});
 
-	test("applies the selected flavor to the document", () => {
+	test("writes changes to the settings store", () => {
 		renderScreen();
 		fireEvent.change(screen.getByRole("combobox", { name: "Theme" }), {
 			target: { value: "latte" },
 		});
-		expect(document.documentElement.dataset.flavor).toBe("latte");
+		fireEvent.click(screen.getByRole("switch", { name: "Screen shake" }));
+		expect(useSettingsStore.getState()).toMatchObject({ flavor: "latte", screenShake: false });
+	});
+
+	test("reflects the current store values", () => {
+		useSettingsStore.setState({ input: "gamepad", musicVolume: 10 });
+		renderScreen();
+		expect((screen.getByRole("combobox", { name: "Controls" }) as HTMLSelectElement).value).toBe(
+			"gamepad",
+		);
+		expect(screen.getByText("10%")).toBeTruthy();
 	});
 });
