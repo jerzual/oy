@@ -14,6 +14,8 @@ Analysis of [`../exemple_de_jeu.png`](../exemple_de_jeu.png). Reference only, no
 
 ## Terrain palette
 
+Original colors; in game they become catppuccin + ramps (dirt `maroon-deep` / `peach-dark`, grass `green-dark` / `green`, embers `peach*`), see [catppuccin-mocha](../catppuccin-mocha/README.md).
+
 | color                                   | use                                     |
 | --------------------------------------- | --------------------------------------- |
 | `#51371b`                               | dirt, dark (most dots)                  |

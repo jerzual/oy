@@ -40,6 +40,7 @@ Rows 0–2 and columns 4–5 / 11–12 are free space for hair, hats and accesso
 | 6   | bald, dark skin `#9d6434`                      | dark vertical eyes                                     | orange / dark grey |
 | 7   | black top hat + red plume, brim `x 4..12, y 3` | yellow skin `#ffd640`                                  | pale blue / navy   |
 
-Colors: see the palette in `pixelmap.md`. The current `HAIR/SKIN/BODY/PANT/EYE_COLORS`
-in the painter already come from this sheet; still missing: shirt highlight colors
-(e.g. `#56de26`, `#9ebdc9`, `#b8a3ce`), dark skin `#9d6434`, hats, glasses, beards.
+Colors: the hex values in `pixelmap.md` are the original art. The game does not
+use them directly: they are mapped to catppuccin + ramps (`src/generator/colors.ts`,
+see [catppuccin-mocha](../catppuccin-mocha/README.md)). The painter's color lists
+come from this sheet; still missing: shirt highlights, dark skin, hats, glasses, beards.
