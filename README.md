@@ -88,9 +88,14 @@ rogue-like / metroidvania / arena twin stick shooter in a science-fiction cyberp
 | `pnpm build`      | build client, ssr bundle and server      |
 | `pnpm start`      | run the production server                |
 | `pnpm test`       | unit tests                               |
-| `pnpm e2e`        | end-to-end tests                         |
+| `pnpm e2e`        | end-to-end tests, browsers in docker     |
 | `pnpm lint`       | lint                                     |
 | `pnpm format`     | format                                   |
+
+End-to-end tests need docker: the browsers run in the official Playwright image
+(`playwright` service in `docker-compose.yml`), the tests run on the host and connect to
+it. `pnpm e2e` starts that container and the app (production build on port 4000, or a
+running `pnpm dev:server`). No browsers to install on the host.
 
 ## architecture
 

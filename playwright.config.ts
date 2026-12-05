@@ -1,10 +1,26 @@
+import { createRequire } from "node:module";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
+ * E2E tests run on the host, the browsers run in the official Playwright docker image
+ * (`playwright` service in docker-compose.yml, https://playwright.dev/docs/docker):
+ * no browsers are installed on the host.
  */
-// require('dotenv').config();
+
+/** the browsers image must match the installed @playwright/test version */
+const { version: playwrightVersion } = createRequire(import.meta.url)(
+	"@playwright/test/package.json",
+) as { version: string };
+
+/** browsers server in the container */
+const BROWSERS_URL = process.env.PW_BROWSERS_URL ?? "http://127.0.0.1:3000/";
+
+/**
+ * The app and the colyseus game server, on the same port: the client connects to the
+ * game server at `ws://<page hostname>:4000`. 127.0.0.1, not localhost: the server only
+ * listens on IPv4.
+ */
+const APP_URL = "http://127.0.0.1:4000";
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -20,11 +36,17 @@ export default defineConfig({
 	/* Opt out of parallel tests on CI. */
 	workers: process.env.CI ? 1 : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
-	reporter: "html",
+	reporter: [["list"], ["html", { open: "never" }]],
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
-		/* Base URL to use in actions like `await page.goto('/')`. */
-		baseURL: "http://127.0.0.1:5173",
+		baseURL: APP_URL,
+
+		/* connect to the browsers in the container instead of launching local ones */
+		connectOptions: {
+			wsEndpoint: BROWSERS_URL.replace(/^http/, "ws"),
+			// the browsers reach the host's localhost (the app) through the test runner
+			exposeNetwork: "<loopback>",
+		},
 
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
 		trace: "on-first-retry",
@@ -37,42 +59,39 @@ export default defineConfig({
 			use: { ...devices["Desktop Chrome"] },
 		},
 
+		// multiplayer tests share the game server rooms: they only run in one project,
+		// players of parallel runs would end up in the same lobby
 		{
 			name: "firefox",
 			use: { ...devices["Desktop Firefox"] },
+			testIgnore: "**/multiplayer/**",
 		},
 
 		{
 			name: "webkit",
 			use: { ...devices["Desktop Safari"] },
+			testIgnore: "**/multiplayer/**",
 		},
-
-		/* Test against mobile viewports. */
-		// {
-		//   name: 'Mobile Chrome',
-		//   use: { ...devices['Pixel 5'] },
-		// },
-		// {
-		//   name: 'Mobile Safari',
-		//   use: { ...devices['iPhone 12'] },
-		// },
-
-		/* Test against branded browsers. */
-		// {
-		//   name: 'Microsoft Edge',
-		//   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-		// },
-		// {
-		//   name: 'Google Chrome',
-		//   use: { ..devices['Desktop Chrome'], channel: 'chrome' },
-		// },
 	],
 
-	/* Run your local dev server before starting the tests */
-	webServer: {
-		command: "pnpm run dev --host 127.0.0.1 --port 5173 --strictPort",
-		url: "http://127.0.0.1:5173",
-		reuseExistingServer: !process.env.CI,
-		stdout: "pipe",
-	},
+	webServer: [
+		{
+			// the browsers server in docker. The first run pulls the image (~2 GB).
+			command: "docker compose up playwright",
+			url: BROWSERS_URL,
+			env: { PLAYWRIGHT_VERSION: playwrightVersion },
+			reuseExistingServer: !process.env.CI,
+			timeout: 10 * 60 * 1000,
+			// stopping a docker container needs SIGTERM, SIGKILL would leave it running
+			gracefulShutdown: { signal: "SIGTERM", timeout: 15_000 },
+		},
+		{
+			// production build. Locally, a running `pnpm dev:server` is reused instead.
+			command: "pnpm build && pnpm start",
+			url: APP_URL,
+			reuseExistingServer: !process.env.CI,
+			timeout: 2 * 60 * 1000,
+			stdout: "pipe",
+		},
+	],
 });

@@ -4,14 +4,19 @@ services:
     container_name: "oy-web"
     ports:
       - "4000:4000"
-  e2e:
-    build: .
-    container_name: "oy-e2e"
-    links:
-      - web
+
+  # browsers for the e2e tests (https://playwright.dev/docs/docker#remote-connection):
+  # tests run on the host and connect to this server, the browsers run in the container.
+  # Started by `pnpm e2e` (playwright.config.ts), which sets PLAYWRIGHT_VERSION to the
+  # installed @playwright/test version: client and server versions must match
+  # (the default is only for running `docker compose up playwright` by hand).
+  playwright:
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:-1.63.0}-noble
+    container_name: "oy-playwright"
+    init: true
+    ipc: host # recommended for chromium, it can run out of memory without it
+    user: pwuser
+    working_dir: /home/pwuser
     ports:
-      - 4000:4000
-    volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
-    command: npm run e2e
+      - "127.0.0.1:3000:3000"
+    command: /bin/sh -c "npx -y playwright@${PLAYWRIGHT_VERSION:-1.63.0} run-server --port 3000 --host 0.0.0.0"

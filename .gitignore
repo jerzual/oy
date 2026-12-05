@@ -72,3 +72,5 @@ styled-system-studio
 
 ## Colyseus dev mode
 .devmode.json
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
