@@ -1,7 +1,8 @@
 // AvatarPreview display heart containers and gold over the main game screen.
 
 import { useEffect, useRef, type FC } from "react";
-import { AvatarPainter } from "../generator/AvatarPainter";
+import { drawAvatar } from "../generator/avatar/AvatarPainter";
+import { useSettingsStore } from "../stores/settingsStore";
 import { css } from "../../styled-system/css";
 
 export interface AvatarPreviewAttrs {
@@ -10,13 +11,12 @@ export interface AvatarPreviewAttrs {
 
 export const AvatarPreview: FC<AvatarPreviewAttrs> = (props: AvatarPreviewAttrs) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const flavor = useSettingsStore((state) => state.flavor);
 	useEffect(() => {
 		const context = canvasRef.current?.getContext("2d");
 		if (!context) return;
-		const builder = new AvatarPainter(context);
-		builder.withSeed(props.seed);
-		builder.draw();
-	}, [props.seed]);
+		drawAvatar(context, props.seed, { flavor });
+	}, [props.seed, flavor]);
 	return (
 		<div className={css({ display: "flex", alignItems: "center", justifyContent: "center" })}>
 			<canvas

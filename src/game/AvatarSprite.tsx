@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, type FC } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Sprite } from "three";
 
-import { AVATAR_SIZE } from "../generator/AvatarPainter";
+import { AVATAR_SIZE } from "../generator/avatar/AvatarPainter";
+import { useSettingsStore } from "../stores/settingsStore";
 import { createAvatarTexture } from "./avatarTexture";
 
 export interface AvatarSpriteProps {
@@ -13,7 +14,8 @@ export interface AvatarSpriteProps {
 /** The player avatar as a sprite, 1 world unit = 1 sprite pixel. */
 export const AvatarSprite: FC<AvatarSpriteProps> = ({ seed, position = [0, 0] }) => {
 	const ref = useRef<Sprite>(null);
-	const texture = useMemo(() => createAvatarTexture(seed), [seed]);
+	const flavor = useSettingsStore((state) => state.flavor);
+	const texture = useMemo(() => createAvatarTexture(seed, flavor), [seed, flavor]);
 	useEffect(() => () => texture.dispose(), [texture]);
 
 	// idle bob: one whole pixel up every half second, stepped like a 2-frame animation
