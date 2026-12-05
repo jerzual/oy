@@ -9,6 +9,9 @@ rogue-like / metroidvania / arena twin stick shooter in a science-fiction cyberp
 
 ### Gameplay
 
+Detailed spec (player states, tiles, items): [docs/gameplay.md](docs/gameplay.md).
+Avatar / animated sprite work: [docs/avatar-painter-plan.md](docs/avatar-painter-plan.md).
+
 - user actions
   - move
   - jump
@@ -48,7 +51,7 @@ rogue-like / metroidvania / arena twin stick shooter in a science-fiction cyberp
       - reference images in [docs/inspiration](docs/inspiration/README.md), never shipped.
       - `__generated__` folders: images rendered by unit tests for visual checks, git-ignored.
   - follow a strict color palette; every rendering path, including 3D / splat effects, gets quantized to it.
-    - game graphics: [DawnBringer 16](https://lospec.com/palette-list/dawnbringer-16) (`src/models/Colors.enum.ts`).
+    - game graphics: the colors of the reference sprites and tiles ([darkworld_mini](docs/inspiration/darkworld_mini/pixelmap.md), [exemple_de_jeu](docs/inspiration/exemple_de_jeu/README.md#terrain-palette)), defined in code as named color ramps.
     - UI: [catppuccin](https://catppuccin.com/palette/) flavors, selectable in the options screen.
   - 3D effects (terrain blobs, explosions, smoke, debris) may use procedural gaussian splats rendered in a pixel-art style, see [docs/gaussian-splats.md](docs/gaussian-splats.md).
 
