@@ -1,5 +1,6 @@
 // import { CanvasRenderingContext2D } from "canvas";
 import seedrandom from "seedrandom";
+import { fromReference, gameColorCss } from "./colors";
 
 export const AVATAR_SIZE = 16;
 const HAIR_COLORS = [0x333333, 0xe58c00, 0x856d4e];
@@ -27,12 +28,12 @@ function fromRandom<T>(rng: seedrandom.PRNG, array: T[]): T {
 }
 
 /**
- * Converts an hexadecimal int to a string web color value.
+ * Converts a reference color (see docs/inspiration/darkworld_mini) to the game
+ * palette: closest catppuccin color or ramp, as a css color.
  * @param hexInt number in base 16, from 0x000000 to 0xFFFFFF
- * @returns
  */
 function getColor(hexInt: number): string {
-	return `#${hexInt.toString(16)}`;
+	return gameColorCss(fromReference(hexInt));
 }
 
 /**
