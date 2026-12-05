@@ -16,7 +16,7 @@ export function drawTorso(grid: PixelGrid, { shirt }: AvatarTraits): void {
 	grid.rect(7, 9, 1, 2, shirt.other);
 }
 
-/** Neck at (8, 8), in the skin shade. */
-export function drawNeck(grid: PixelGrid, { skin }: AvatarTraits): void {
-	grid.set(8, 8, skin.other);
+/** Neck at (8, 8), in the skin shade (robots: a dark joint). */
+export function drawNeck(grid: PixelGrid, { body, skin, eyes }: AvatarTraits): void {
+	grid.set(8, 8, body === "robot" ? eyes.base : skin.other);
 }

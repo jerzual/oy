@@ -1,7 +1,10 @@
 import type { FlavorName } from "@catppuccin/palette";
 import { DEFAULT_FLAVOR } from "../colors";
+import { drawFaceAccessory } from "./parts/accessories";
 import { drawLegs, drawNeck, drawTorso } from "./parts/body";
+import { drawHair } from "./parts/hair";
 import { drawEyes, drawHead } from "./parts/head";
+import { drawHeadwear } from "./parts/headwear";
 import { PixelGrid } from "./PixelGrid";
 import { rollTraits, type AvatarTraits } from "./traits";
 
@@ -9,7 +12,16 @@ import { rollTraits, type AvatarTraits } from "./traits";
 export const AVATAR_SIZE = 16;
 
 /** Parts in drawing order, later ones are drawn on top. */
-const PARTS = [drawLegs, drawTorso, drawHead, drawNeck, drawEyes] as const;
+const PARTS = [
+	drawLegs,
+	drawTorso,
+	drawHead,
+	drawNeck,
+	drawEyes,
+	drawFaceAccessory,
+	drawHair,
+	drawHeadwear,
+] as const;
 
 /** Paints the avatar (idle, facing left) into a 16×16 grid of game colors. */
 export function paintAvatar(traits: AvatarTraits): PixelGrid {

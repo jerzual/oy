@@ -1,8 +1,13 @@
 import type { PixelGrid } from "../PixelGrid";
 import type { AvatarTraits } from "../traits";
 
-/** Head 5×5 at (6, 3). */
-export function drawHead(grid: PixelGrid, { skin }: AvatarTraits): void {
+/** Head 5×5 at (6, 3). Robots have a taller 5×6 head from row 2, with vents on row 3. */
+export function drawHead(grid: PixelGrid, { body, skin, eyes }: AvatarTraits): void {
+	if (body === "robot") {
+		grid.rect(6, 2, 5, 6, skin.base);
+		grid.stamp(6, 3, ["vdvdv"], { v: skin.other, d: eyes.base });
+		return;
+	}
 	grid.rect(6, 3, 5, 5, skin.base);
 }
 

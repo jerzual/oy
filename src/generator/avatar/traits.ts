@@ -141,7 +141,7 @@ export function rollTraits(seed: string): AvatarTraits {
 	const eyeType = pickWeighted(rng, EYE_WEIGHTS);
 	const eyes = pick(rng, EYES);
 	const hairStyle = pickWeighted(rng, HAIR_WEIGHTS);
-	const hairColor = pick(rng, HAIR_COLORS);
+	const rolledHair = pick(rng, HAIR_COLORS);
 	const headwear = pickWeighted(rng, HEADWEAR_WEIGHTS);
 	const capColor = pick(rng, CAP_COLORS);
 	const faceAccessory = pickWeighted(rng, ACCESSORY_WEIGHTS);
@@ -153,10 +153,10 @@ export function rollTraits(seed: string): AvatarTraits {
 		return {
 			body: "robot",
 			skin: ROBOT_SKIN,
-			eyeType: "wide",
+			eyeType: "vertical",
 			eyes: ROBOT_EYES,
 			hairStyle: "bald",
-			hairColor,
+			hairColor: rolledHair,
 			headwear,
 			headwearColor: headwear === "topHat" ? TOP_HAT_COLOR : capColor,
 			faceAccessory: "none",
@@ -171,7 +171,11 @@ export function rollTraits(seed: string): AvatarTraits {
 		eyeType: eyeType === "bicolor" && eyes.base === eyes.other ? "vertical" : eyeType,
 		eyes,
 		hairStyle,
-		hairColor,
+		// hair the same color as the face would be invisible: take the next hair color
+		hairColor:
+			rolledHair === skin.base
+				? HAIR_COLORS[(HAIR_COLORS.indexOf(rolledHair) + 1) % HAIR_COLORS.length]
+				: rolledHair,
 		headwear,
 		headwearColor: headwear === "topHat" ? TOP_HAT_COLOR : capColor,
 		faceAccessory,

@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test } from "vitest";
 import type { FlavorName } from "@catppuccin/palette";
 import { gamePalette } from "../colors";
 import { AVATAR_SIZE, drawAvatar, paintAvatar } from "./AvatarPainter";
-import { rollTraits, type AvatarTraits } from "./traits";
+import { rollTraits, type AvatarTraits, type HairStyle } from "./traits";
 
 const traits: AvatarTraits = {
 	body: "human",
@@ -62,6 +62,66 @@ describe("paintAvatar", () => {
 		// feet on the last row
 		expect(grid.get(7, 15)).not.toBeNull();
 		expect(grid.get(9, 15)).not.toBeNull();
+	});
+});
+
+describe("parts", () => {
+	// every pixel's color name, so color-only changes count
+	const rows = (overrides: Partial<AvatarTraits>) => {
+		const pixels: (string | null)[] = [];
+		paintAvatar({ ...traits, ...overrides }).forEach((_x, _y, pixel) => pixels.push(pixel));
+		return pixels;
+	};
+	const bald = rows({});
+
+	test.each(["short", "spiky", "long", "sideTuft"] as const)("hair %s is drawn", (hairStyle) => {
+		expect(rows({ hairStyle })).not.toEqual(bald);
+	});
+
+	test("spiky hair has tufts on row 1, long hair a ponytail down to row 10", () => {
+		const hair = (hairStyle: HairStyle, y: number) =>
+			paintAvatar({ ...traits, hairStyle }).toStrings({ [traits.hairColor]: "h" })[y];
+		expect(hair("spiky", 1)).toMatch(/h/);
+		expect(hair("short", 1)).not.toMatch(/h/);
+		expect(hair("long", 10)).toMatch(/h/);
+		expect(hair("short", 10)).not.toMatch(/h/);
+	});
+
+	test.each(["cap", "topHat"] as const)(
+		"%s has a brim sticking out on the face side",
+		(headwear) => {
+			const grid = paintAvatar({ ...traits, headwear });
+			expect(grid.get(4, 3)).toBe(traits.headwearColor.base);
+			expect(grid.get(5, 3)).toBe(traits.headwearColor.base);
+		},
+	);
+
+	test("hats hide the hair above the brim", () => {
+		const grid = paintAvatar({ ...traits, hairStyle: "spiky", headwear: "topHat" });
+		for (let y = 0; y < 3; y++) {
+			for (let x = 0; x < 16; x++) expect(grid.get(x, y)).not.toBe(traits.hairColor);
+		}
+	});
+
+	test.each(["glasses", "shades", "beard", "earring"] as const)(
+		"face accessory %s is drawn",
+		(faceAccessory) => {
+			expect(rows({ faceAccessory })).not.toEqual(bald);
+		},
+	);
+
+	test("robots have a taller head with vents", () => {
+		const robot = paintAvatar({
+			...traits,
+			body: "robot",
+			skin: { base: "subtext0", other: "overlay0" },
+			eyes: { base: "surface0", other: "surface0" },
+		});
+		expect(robot.get(6, 2)).toBe("subtext0");
+		expect(robot.toStrings({ subtext0: "q", overlay0: "v", surface0: "d" })[3]).toBe(
+			"......vdvdv.....",
+		);
+		expect(robot.get(8, 8)).toBe("surface0");
 	});
 });
 

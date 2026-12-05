@@ -67,4 +67,8 @@ describe("rollTraits", () => {
 			expect(t.eyes.base).not.toBe(t.eyes.other);
 		}
 	});
+
+	test("hair never has the color of the face", () => {
+		for (const t of all) expect(t.hairColor).not.toBe(t.skin.base);
+	});
 });
