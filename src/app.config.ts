@@ -7,6 +7,7 @@ export default config({
 		game: defineRoom(GameRoom),
 	},
 	options: {
-		devMode: true,
+		// keeps rooms and clients across server restarts, saved in .devmode.json: development only
+		devMode: process.env.NODE_ENV !== "production",
 	},
 });

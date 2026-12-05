@@ -3,4 +3,10 @@ node_modules
 .gitignore
 *.md
 dist
-
+.devmode.json
+coverage
+test-results
+playwright-report
+styled-system
+styled-system-studio
+**/__generated__
