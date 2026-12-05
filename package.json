@@ -20,7 +20,7 @@
 	"main": "www/server.js",
 	"scripts": {
 		"dev": "vite",
-		"dev:server": "tsx --watch src/server.ts",
+		"dev:server": "tsx watch src/server.ts",
 		"build": "pnpm run build:client && pnpm run build:ssr && pnpm run build:server",
 		"build:client": "vite build --outDir dist/client --ssrManifest",
 		"build:ssr": "vite build --outDir dist/server --ssr src/main.server.tsx",

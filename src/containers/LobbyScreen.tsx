@@ -1,8 +1,11 @@
 import { useState, useEffect, type FC } from "react";
 import { getStateCallbacks } from "@colyseus/sdk";
 
+import { Link } from "react-router";
+
 import { getRoom } from "../services/colyseus";
 import { css } from "../../styled-system/css";
+import { button } from "../../styled-system/recipes";
 
 interface PlayerInfo {
 	sessionId: string;
@@ -18,17 +21,23 @@ export const LobbyScreen: FC = () => {
 
 		const updatePlayers = () => {
 			const list: PlayerInfo[] = [];
-			room.state.players.forEach((player: any, key: string) => {
+			// state may not be synced yet when the lobby first renders
+			room.state.players?.forEach((player: any, key: string) => {
 				list.push({ sessionId: key, name: player.name });
 			});
 			setPlayers(list);
 		};
 
 		const $ = getStateCallbacks(room);
-		$(room.state).players.onAdd(updatePlayers);
-		$(room.state).players.onRemove(updatePlayers);
+		const unsubscribeAdd = $(room.state).players.onAdd(updatePlayers);
+		const unsubscribeRemove = $(room.state).players.onRemove(updatePlayers);
 
 		updatePlayers();
+
+		return () => {
+			unsubscribeAdd();
+			unsubscribeRemove();
+		};
 	}, [room]);
 
 	if (!room) {
@@ -47,6 +56,9 @@ export const LobbyScreen: FC = () => {
 					<li key={p.sessionId}>{p.name}</li>
 				))}
 			</ul>
+			<Link to={`/world/${room.state.seed}`} className={button({ fullWidth: true })}>
+				Start
+			</Link>
 		</div>
 	);
 };

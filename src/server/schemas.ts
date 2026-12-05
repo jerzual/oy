@@ -1,40 +1,34 @@
-import { Schema, defineTypes, MapSchema } from "@colyseus/schema";
+import { schema, t, type SchemaType } from "@colyseus/schema";
 
-export class Vector2 extends Schema {
-	x: number = 0;
-	y: number = 0;
-}
-defineTypes(Vector2, {
-	x: "float32",
-	y: "float32",
-});
+export const Vector2 = schema(
+	{
+		x: t.float32().default(0),
+		y: t.float32().default(0),
+	},
+	"Vector2",
+);
+export type Vector2 = SchemaType<typeof Vector2>;
 
-export class PlayerState extends Schema {
-	name: string = "Player";
-	sessionId: string = "";
-	position = new Vector2();
-	velocity = new Vector2();
-	life: number = 12;
-	score: number = 0;
-	gold: number = 0;
-}
-defineTypes(PlayerState, {
-	name: "string",
-	sessionId: "string",
-	position: Vector2,
-	velocity: Vector2,
-	life: "uint8",
-	score: "uint16",
-	gold: "uint16",
-});
+export const PlayerState = schema(
+	{
+		name: t.string().default("Player"),
+		sessionId: t.string().default(""),
+		position: Vector2,
+		velocity: Vector2,
+		life: t.uint8().default(12),
+		score: t.uint16().default(0),
+		gold: t.uint16().default(0),
+	},
+	"PlayerState",
+);
+export type PlayerState = SchemaType<typeof PlayerState>;
 
-export class GameRoomState extends Schema {
-	players = new MapSchema<PlayerState>();
-	seed: string = "";
-	gameMode: string = "freeroam";
-}
-defineTypes(GameRoomState, {
-	players: { map: PlayerState },
-	seed: "string",
-	gameMode: "string",
-});
+export const GameRoomState = schema(
+	{
+		players: t.map(PlayerState),
+		seed: t.string().default(""),
+		gameMode: t.string().default("freeroam"),
+	},
+	"GameRoomState",
+);
+export type GameRoomState = SchemaType<typeof GameRoomState>;
