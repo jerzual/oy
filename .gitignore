@@ -69,3 +69,6 @@ test-report.html
 ## Panda
 styled-system
 styled-system-studio
+
+## Colyseus dev mode
+.devmode.json
