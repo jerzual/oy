@@ -15,6 +15,9 @@ export type Legend = Readonly<Record<string, Pixel>>;
 export class PixelGrid {
 	private readonly pixels: Pixel[];
 
+	/** Number of colored pixels written outside the grid (and lost), to catch clipped art in tests. */
+	clipped = 0;
+
 	constructor(
 		readonly width: number,
 		readonly height: number = width,
@@ -39,6 +42,7 @@ export class PixelGrid {
 
 	set(x: number, y: number, pixel: Pixel): this {
 		if (this.inside(x, y)) this.pixels[y * this.width + x] = pixel;
+		else if (pixel !== null) this.clipped++;
 		return this;
 	}
 

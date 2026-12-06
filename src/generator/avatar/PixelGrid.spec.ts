@@ -19,6 +19,12 @@ describe("PixelGrid", () => {
 		expect(grid.toStrings(symbols)).toEqual([".r", ".."]);
 	});
 
+	test("counts the colored pixels written outside", () => {
+		const grid = new PixelGrid(2).set(0, 0, "red").set(2, 0, "red").set(-1, 0, null);
+		expect(grid.clipped).toBe(1);
+		expect(new PixelGrid(2).set(0, 0, "red").shift(-1, 0).clipped).toBe(1);
+	});
+
 	test("rect is clipped to the grid", () => {
 		const grid = new PixelGrid(4, 3).rect(2, 1, 5, 5, "green");
 		expect(grid.toStrings(symbols)).toEqual(["....", "..gg", "..gg"]);

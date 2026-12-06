@@ -1,8 +1,4 @@
-import { createCanvas } from "canvas";
-import fs from "node:fs";
-import path from "node:path";
-import { afterAll, describe, expect, test } from "vitest";
-import type { FlavorName } from "@catppuccin/palette";
+import { describe, expect, test } from "vitest";
 import { gamePalette } from "../colors";
 import {
 	AVATAR_SIZE,
@@ -37,7 +33,11 @@ const symbols = {
 	surface1: "p",
 } as const;
 
-const seeds = Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i)); // a…z
+// a…z plus enough seeds to hit every trait combination
+const seeds = [
+	...Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i)),
+	...Array.from({ length: 174 }, (_, i) => `seed-${i}`),
+];
 
 describe("paintAvatar", () => {
 	test("follows the reference template", () => {
@@ -61,14 +61,26 @@ describe("paintAvatar", () => {
 		]);
 	});
 
-	test.each(seeds)("seed %s stays in the frame and in the palette", (seed) => {
-		const grid = paintAvatar(rollTraits(seed));
-		expect([grid.width, grid.height]).toEqual([AVATAR_SIZE, AVATAR_SIZE]);
+	test.each(seeds)("seed %s: every frame in the palette, nothing clipped, feet down", (seed) => {
+		const traits = rollTraits(seed);
 		const palette = gamePalette();
-		for (const color of grid.colors()) expect(palette.has(color)).toBe(true);
-		// feet on the last row
-		expect(grid.get(7, 15)).not.toBeNull();
-		expect(grid.get(9, 15)).not.toBeNull();
+		for (const state of AVATAR_STATES) {
+			for (const action of AVATAR_ACTIONS) {
+				for (const base of ANIMATIONS[state].frames) {
+					const { grid, clipped } = paintAvatarFrame(traits, withAction(base, action));
+					// feet (or the lying body) on the last row, except when tucked up in a jump
+					const grounded = base.legs === "tuck" || grid.toStrings()[15].includes("#");
+					const inPalette = [...grid.colors()].every((color) => palette.has(color));
+					// the frame name in the compared value, so a failure says which one
+					expect({ frame: `${state}/${action}`, clipped, inPalette, grounded }).toEqual({
+						frame: `${state}/${action}`,
+						clipped: 0,
+						inPalette: true,
+						grounded: true,
+					});
+				}
+			}
+		}
 	});
 });
 
@@ -233,43 +245,4 @@ describe("drawAvatar", () => {
 		drawAvatar(context, "abc");
 		expect(pixels()).toEqual(abc);
 	});
-});
-
-// visual check: every seed (columns) in every flavor (rows), in src/generator/avatar/__generated__
-afterAll(async () => {
-	const flavors: FlavorName[] = ["mocha", "macchiato", "frappe", "latte"];
-	const scale = 4;
-	const sheet = createCanvas(seeds.length * AVATAR_SIZE, flavors.length * AVATAR_SIZE);
-	const context = sheet.getContext("2d") as unknown as CanvasRenderingContext2D;
-	flavors.forEach((flavor, row) =>
-		seeds.forEach((seed, col) =>
-			drawAvatar(context, seed, { flavor, x: col * AVATAR_SIZE, y: row * AVATAR_SIZE }),
-		),
-	);
-	const out = createCanvas(sheet.width * scale, sheet.height * scale);
-	const outContext = out.getContext("2d");
-	outContext.imageSmoothingEnabled = false;
-	outContext.drawImage(sheet, 0, 0, out.width, out.height);
-	const dir = path.join(__dirname, "__generated__");
-	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(path.join(dir, "avatars.png"), out.toBuffer("image/png"));
-
-	// sprite sheets of a few seeds side by side (mocha)
-	const sheetSeeds = seeds.slice(0, 6);
-	const sheets = sheetSeeds.map((seed) => paintAvatarSheet(rollTraits(seed)).grid);
-	const gap = AVATAR_SIZE / 2;
-	const all = createCanvas(
-		sheets.reduce((w, grid) => w + grid.width + gap, 0),
-		sheets[0].height,
-	);
-	const allContext = all.getContext("2d") as unknown as CanvasRenderingContext2D;
-	sheets.reduce((x, grid) => {
-		grid.blit(allContext, x, 0, "mocha");
-		return x + grid.width + gap;
-	}, 0);
-	const sheetOut = createCanvas(all.width * scale, all.height * scale);
-	const sheetContext = sheetOut.getContext("2d");
-	sheetContext.imageSmoothingEnabled = false;
-	sheetContext.drawImage(all, 0, 0, sheetOut.width, sheetOut.height);
-	fs.writeFileSync(path.join(dir, "avatar-sheets.png"), sheetOut.toBuffer("image/png"));
 });

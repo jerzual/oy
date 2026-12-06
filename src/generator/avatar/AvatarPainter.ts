@@ -43,6 +43,8 @@ export interface AvatarFrame {
 	grid: PixelGrid;
 	/** Where guns / melee weapons attach, in frame pixels; `null` when the hand is hidden. */
 	hand: Point | null;
+	/** Colored pixels lost outside the frame while painting, should be 0. */
+	clipped: number;
 }
 
 /** Moves the painted pixels down so the lowest one sits on the last row. */
@@ -64,12 +66,14 @@ export function paintAvatarFrame(traits: AvatarTraits, pose: Pose = DEFAULT_POSE
 
 	if (pose.lying) {
 		// head on the face side (left), lying on the ground
-		return { grid: dropToGround(grid.rotate90(false)), hand: null };
+		const lying = dropToGround(grid.rotate90(false));
+		return { grid: lying, hand: null, clipped: upper.clipped + grid.clipped + lying.clipped };
 	}
 	const hand = handOf(pose.arms);
 	return {
 		grid,
 		hand: hand && { x: hand.x + pose.bodyOffset.x, y: hand.y + pose.bodyOffset.y },
+		clipped: upper.clipped + grid.clipped,
 	};
 }
 
