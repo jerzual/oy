@@ -1,13 +1,65 @@
 import type { PixelGrid } from "../PixelGrid";
+import type { Legs, Pose } from "../poses";
 import type { AvatarTraits } from "../traits";
 
 // Coordinates follow the 16×16 template in docs/inspiration/darkworld_mini/README.md.
 // Avatars face left.
 
-/** Legs at x 7 and 9 (rows 14–15) and the pants top (row 13 + belt at (9, 12)). */
-export function drawLegs(grid: PixelGrid, { pants }: AvatarTraits): void {
-	grid.rect(7, 13, 3, 1, pants).set(9, 12, pants);
-	grid.rect(7, 14, 1, 2, pants).rect(9, 14, 1, 2, pants);
+/**
+ * Pants top and legs, rows 13–15 from x = 5 (`p` = pants). Facing left, so the front
+ * leg is the left one. Row 12 is filled with pants too (the shirt covers it partly), so
+ * there is no gap when the upper body rises.
+ */
+// prettier-ignore
+const LEGS: Record<Legs, readonly string[]> = {
+	stand: [
+		"..ppp..",
+		"..p.p..",
+		"..p.p..",
+	],
+	strideA: [
+		"..ppp..",
+		".p...p.",
+		"p.....p",
+	],
+	pass: [
+		"..ppp..",
+		"...pp..",
+		"...p...",
+	],
+	strideB: [
+		"..ppp..",
+		"..p..p.",
+		".p...p.",
+	],
+	// jump: feet pulled up
+	tuck: [
+		"..ppp..",
+		"..ppp..",
+		".......",
+	],
+	// fall / fly: legs dangling apart
+	apart: [
+		"..ppp..",
+		".p...p.",
+		".p...p.",
+	],
+	// wall-slide: knees bent away from the wall
+	bent: [
+		"..ppp..",
+		".pp.p..",
+		"....p..",
+	],
+	// dash: front leg stretched forward, back leg behind
+	dash: [
+		"..ppp..",
+		"pp...p.",
+		".....pp",
+	],
+};
+
+export function drawLegs(grid: PixelGrid, { pants }: AvatarTraits, { legs }: Pose): void {
+	grid.rect(7, 12, 3, 1, pants).stamp(5, 13, LEGS[legs], { p: pants });
 }
 
 /** Torso 3×3 at (7, 9), shirt hanging over the pants at (7–8, 12), highlight column on x 7. */

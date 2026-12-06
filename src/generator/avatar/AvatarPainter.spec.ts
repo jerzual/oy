@@ -4,7 +4,14 @@ import path from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import type { FlavorName } from "@catppuccin/palette";
 import { gamePalette } from "../colors";
-import { AVATAR_SIZE, drawAvatar, paintAvatar } from "./AvatarPainter";
+import {
+	AVATAR_SIZE,
+	drawAvatar,
+	paintAvatar,
+	paintAvatarFrame,
+	paintAvatarSheet,
+} from "./AvatarPainter";
+import { ANIMATIONS, AVATAR_ACTIONS, AVATAR_STATES, withAction, type Legs } from "./poses";
 import { rollTraits, type AvatarTraits, type HairStyle } from "./traits";
 
 const traits: AvatarTraits = {
@@ -125,6 +132,95 @@ describe("parts", () => {
 	});
 });
 
+describe("poses", () => {
+	const legsRows = (legs: Legs) =>
+		paintAvatar(traits, { ...ANIMATIONS.idle.frames[0], legs })
+			.toStrings(symbols)
+			.slice(12);
+
+	test("each legs pose has its own shape", () => {
+		const all: Legs[] = ["stand", "strideA", "pass", "strideB", "tuck", "apart", "bent", "dash"];
+		const shapes = all.map((legs) => legsRows(legs).join("|"));
+		expect(new Set(shapes).size).toBe(shapes.length);
+	});
+
+	test("the idle bob sinks the upper body, the feet stay", () => {
+		const [up, down] = ANIMATIONS.idle.frames.map((pose) => paintAvatar(traits, pose));
+		expect(up.get(6, 3)).toBe("peach");
+		expect(down.get(6, 3)).toBeNull();
+		expect(down.get(6, 4)).toBe("peach");
+		expect(down.get(7, 15)).toBe(up.get(7, 15));
+	});
+
+	test("no gap between shirt and pants when the body rises", () => {
+		const pass = paintAvatar(traits, ANIMATIONS.run.frames[1]);
+		for (let x = 7; x <= 9; x++) expect(pass.get(x, 12)).not.toBeNull();
+	});
+
+	test("shooting puts the hand forward (left) at gun height, with the body offset", () => {
+		const idle = paintAvatarFrame(traits, withAction(ANIMATIONS.idle.frames[0], "shoot"));
+		expect(idle.hand).toEqual({ x: 5, y: 10 });
+		expect(idle.grid.get(5, 10)).toBe("peach");
+		expect(idle.grid.get(6, 10)).toBe("green-dark");
+		const bob = paintAvatarFrame(traits, withAction(ANIMATIONS.idle.frames[1], "shoot"));
+		expect(bob.hand).toEqual({ x: 5, y: 11 });
+		expect(bob.grid.get(5, 11)).toBe("peach");
+	});
+
+	test("hidden arms have no hand", () => {
+		expect(paintAvatarFrame(traits, ANIMATIONS.idle.frames[0]).hand).toBeNull();
+	});
+
+	test("dead lies on the ground, head on the left", () => {
+		const { grid, hand } = paintAvatarFrame(traits, ANIMATIONS.dead.frames[0]);
+		expect(hand).toBeNull();
+		const rows = grid.toStrings(symbols);
+		expect(rows[15]).not.toBe("................");
+		// 5 px tall: the head width
+		expect(rows.filter((row) => row !== "................")).toHaveLength(5);
+		// skin on the left, pants on the right
+		expect(rows[13].indexOf("s")).toBeLessThan(rows[13].indexOf("p"));
+	});
+});
+
+describe("paintAvatarSheet", () => {
+	const sheet = paintAvatarSheet(rollTraits("sheet"));
+
+	test("has a row per state and action, a column per frame", () => {
+		expect(sheet.grid.height).toBe(AVATAR_STATES.length * AVATAR_ACTIONS.length * AVATAR_SIZE);
+		expect(sheet.grid.width).toBe(4 * AVATAR_SIZE);
+		for (const state of AVATAR_STATES) {
+			for (const action of AVATAR_ACTIONS) {
+				expect(sheet.frames[state][action]).toHaveLength(ANIMATIONS[state].frames.length);
+			}
+		}
+	});
+
+	test("frames are where the layout says, hands inside the frame", () => {
+		for (const state of AVATAR_STATES) {
+			for (const action of AVATAR_ACTIONS) {
+				sheet.frames[state][action].forEach(({ x, y, hand }, i) => {
+					const frame = paintAvatarFrame(
+						sheet.traits,
+						withAction(ANIMATIONS[state].frames[i], action),
+					);
+					frame.grid.forEach((px, py, pixel) => expect(sheet.grid.get(x + px, y + py)).toBe(pixel));
+					expect(hand).toEqual(frame.hand);
+					const inside = (v: number) => v >= 0 && v < AVATAR_SIZE;
+					expect(hand === null || (inside(hand.x) && inside(hand.y))).toBe(true);
+				});
+			}
+		}
+	});
+
+	test("actions give a hand everywhere but on the dead", () => {
+		for (const state of AVATAR_STATES) {
+			const hasHand = sheet.frames[state].shoot.map(({ hand }) => hand !== null);
+			expect(hasHand.every((has) => has === (state !== "dead"))).toBe(true);
+		}
+	});
+});
+
 describe("drawAvatar", () => {
 	test("clears what was drawn before", () => {
 		const canvas = document.createElement("canvas");
@@ -157,4 +253,23 @@ afterAll(async () => {
 	const dir = path.join(__dirname, "__generated__");
 	fs.mkdirSync(dir, { recursive: true });
 	fs.writeFileSync(path.join(dir, "avatars.png"), out.toBuffer("image/png"));
+
+	// sprite sheets of a few seeds side by side (mocha)
+	const sheetSeeds = seeds.slice(0, 6);
+	const sheets = sheetSeeds.map((seed) => paintAvatarSheet(rollTraits(seed)).grid);
+	const gap = AVATAR_SIZE / 2;
+	const all = createCanvas(
+		sheets.reduce((w, grid) => w + grid.width + gap, 0),
+		sheets[0].height,
+	);
+	const allContext = all.getContext("2d") as unknown as CanvasRenderingContext2D;
+	sheets.reduce((x, grid) => {
+		grid.blit(allContext, x, 0, "mocha");
+		return x + grid.width + gap;
+	}, 0);
+	const sheetOut = createCanvas(all.width * scale, all.height * scale);
+	const sheetContext = sheetOut.getContext("2d");
+	sheetContext.imageSmoothingEnabled = false;
+	sheetContext.drawImage(all, 0, 0, sheetOut.width, sheetOut.height);
+	fs.writeFileSync(path.join(dir, "avatar-sheets.png"), sheetOut.toBuffer("image/png"));
 });
