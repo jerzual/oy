@@ -17,7 +17,6 @@
 		"url": "https://github.com/jerzual/oy.git"
 	},
 	"type": "module",
-	"main": "www/server.js",
 	"scripts": {
 		"dev": "vite",
 		"dev:server": "tsx watch src/server.ts",

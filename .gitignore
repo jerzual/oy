@@ -47,18 +47,10 @@ Temporary Items
 *.iml
 
 #project customs
-bower_components
-plugins
-platforms
-hooks
 node_modules
-yarn-error.log
 
 #built files
-www/css
-www/bundle.js
 dist/
-protractor.conf.js
 coverage/
 test-report.html
 **/__generated__/*
