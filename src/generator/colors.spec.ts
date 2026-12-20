@@ -10,8 +10,15 @@ import {
 } from "./colors";
 
 describe("colors", () => {
-	test("palette has every catppuccin color plus 2 ramps per accent", () => {
-		expect(gamePalette("mocha").size).toBe(26 + ACCENTS.length * 2);
+	test("palette has every catppuccin color, 2 ramps per accent, white and black", () => {
+		expect(gamePalette("mocha").size).toBe(26 + ACCENTS.length * 2 + 2);
+	});
+
+	test("white and black are pure and the same in every flavor", () => {
+		for (const flavor of ["latte", "frappe", "macchiato", "mocha"] as const) {
+			expect(gameColorCss("white", flavor)).toBe("#ffffff");
+			expect(gameColorCss("black", flavor)).toBe("#000000");
+		}
 	});
 
 	test("catppuccin colors are kept as is", () => {

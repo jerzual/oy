@@ -11,7 +11,7 @@ export const BODY_TYPES = ["human", "robot"] as const;
 export const EYE_TYPES = ["dot", "vertical", "bicolor", "wide"] as const;
 export const HAIR_STYLES = ["bald", "short", "spiky", "long", "sideTuft"] as const;
 export const HEADWEARS = ["none", "cap", "topHat"] as const;
-export const FACE_ACCESSORIES = ["none", "glasses", "shades", "beard", "earring"] as const;
+export const FACE_ACCESSORIES = ["none", "glasses", "sunglasses", "beard", "earring"] as const;
 
 export type BodyType = (typeof BODY_TYPES)[number];
 export type EyeType = (typeof EYE_TYPES)[number];
@@ -111,7 +111,8 @@ const HEADWEAR_WEIGHTS: Weighted<Headwear> = [
 const ACCESSORY_WEIGHTS: Weighted<FaceAccessory> = [
 	["none", 6],
 	["glasses", 1],
-	["shades", 1],
+	// very rare: about 1 avatar in 40
+	["sunglasses", 0.25],
 	["beard", 1],
 	["earring", 1],
 ];

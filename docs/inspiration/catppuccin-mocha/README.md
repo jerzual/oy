@@ -5,11 +5,10 @@ flavor colors (the same as the UI, following the flavor selected in the options)
 plus two darker **ramps** of each accent. Implemented in
 [`src/generator/colors.ts`](../../../src/generator/colors.ts).
 
-- **New sprites** are designed with catppuccin names: `gameColor("green-dark", flavor)`.
-- **Existing sprites**, drawn after the reference images with their original hex
-  values, are mapped to the closest game color with `fromReference(hex)` for now (the
-  "ramps" recolor below). They will move to named colors when they get rewritten
-  (see [avatar-painter-plan.md](../../avatar-painter-plan.md)).
+- **Sprites** are designed with color names: `gameColor("green-dark", flavor)`. The
+  avatars do (see [avatar-painter-plan.md](../../avatar-painter-plan.md)).
+- `fromReference(hex)` maps a color of the reference images to the closest game color
+  (the "ramps" recolor below), to help pick names when porting reference art.
 
 ## Why ramps
 
@@ -27,7 +26,12 @@ So each accent gets two extra steps, mixed with black like the UI "lip" shade
 | `<accent>-deep` | accent × 0.40 (60 % black) |
 
 Mixing with black (not with the flavor background) keeps shading pointing the same
-way in light flavors (latte) too. Total: 26 catppuccin colors + 28 ramps = 54 colors per flavor.
+way in light flavors (latte) too.
+
+On top of that, pure `white` (`#ffffff`) and `black` (`#000000`), the same in every
+flavor, for the few things that must stand out (glasses, sunglasses).
+
+Total: 26 catppuccin colors + 28 ramps + 2 = 56 colors per flavor.
 
 ## Recolor experiment
 

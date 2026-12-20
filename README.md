@@ -51,7 +51,7 @@ Avatar / animated sprite work: [docs/avatar-painter-plan.md](docs/avatar-painter
       - reference images in [docs/inspiration](docs/inspiration/README.md), never shipped.
       - `__generated__` folders: images rendered by unit tests for visual checks, git-ignored.
   - follow a strict color palette; every rendering path, including 3D / splat effects, gets quantized to it.
-    - game graphics: the [catppuccin](https://catppuccin.com/palette/) flavor colors, plus darker ramps of each accent (`-dark` / `-deep`, mixed with black), following the selected flavor, see `src/generator/colors.ts`. New sprites pick colors by name; sprites drawn after the reference images map them to the closest color for now ([why](docs/inspiration/catppuccin-mocha/README.md)).
+    - game graphics: the [catppuccin](https://catppuccin.com/palette/) flavor colors, plus darker ramps of each accent (`-dark` / `-deep`, mixed with black) and pure `white` / `black`, following the selected flavor, see `src/generator/colors.ts`. Sprites pick colors by name ([why](docs/inspiration/catppuccin-mocha/README.md)).
     - UI: [catppuccin](https://catppuccin.com/palette/) flavors, selectable in the options screen.
   - 3D effects (terrain blobs, explosions, smoke, debris) may use procedural gaussian splats rendered in a pixel-art style, see [docs/gaussian-splats.md](docs/gaussian-splats.md).
 

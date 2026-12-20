@@ -3,15 +3,15 @@ import { flavors, type ColorName, type FlavorName } from "@catppuccin/palette";
 /**
  * Game graphics palette: the catppuccin flavor colors, plus darker "ramp" steps of
  * each accent (catppuccin accents are all light pastels, sprites need dark tones for
- * shading, dirt, pants…).
+ * shading, dirt, pants…), plus pure `white` and `black`, the same in every flavor.
  *
  * Ramps are made like the UI "lip" shade (`color-mix(… 65%, black)` in
  * src/theme/semantic-tokens.ts): the accent mixed with black, so shading keeps the
  * same direction in light and dark flavors.
  *
- * - new sprites: pick colors by name, e.g. `gameColor("green-dark", flavor)`.
- * - existing sprites, painted with the reference colors (docs/inspiration), go
- *   through `fromReference(hex)`, which maps them to the closest palette name.
+ * - sprites pick colors by name, e.g. `gameColor("green-dark", flavor)`.
+ * - colors of the reference images (docs/inspiration) can be mapped to the closest
+ *   palette name with `fromReference(hex)`.
  *
  * @see docs/inspiration/catppuccin-mocha/README.md
  */
@@ -39,7 +39,11 @@ export type Accent = (typeof ACCENTS)[number];
 export const RAMPS = { dark: 0.65, deep: 0.4 } as const;
 export type Ramp = keyof typeof RAMPS;
 
-export type GameColorName = ColorName | `${Accent}-${Ramp}`;
+/** Pure white and black, the same in every flavor (glasses, sunglasses…). */
+export const ABSOLUTES = { white: 0xffffff, black: 0x000000 } as const;
+export type Absolute = keyof typeof ABSOLUTES;
+
+export type GameColorName = ColorName | `${Accent}-${Ramp}` | Absolute;
 
 /** Flavor used when none is given, same as the UI default. */
 export const DEFAULT_FLAVOR: FlavorName = "mocha";
@@ -63,6 +67,9 @@ export function gamePalette(
 	const entries = new Map<GameColorName, number>();
 	for (const [name, color] of flavors[flavor].colorEntries) {
 		entries.set(name, toInt([color.rgb.r, color.rgb.g, color.rgb.b]));
+	}
+	for (const [name, hex] of Object.entries(ABSOLUTES) as [Absolute, number][]) {
+		entries.set(name, hex);
 	}
 	for (const accent of ACCENTS) {
 		const { r, g, b } = flavors[flavor].colors[accent].rgb;

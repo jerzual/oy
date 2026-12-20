@@ -71,4 +71,11 @@ describe("rollTraits", () => {
 	test("hair never has the color of the face", () => {
 		for (const t of all) expect(t.hairColor).not.toBe(t.skin.base);
 	});
+
+	test("sunglasses are very rare", () => {
+		const count = (accessory: string) => all.filter((t) => t.faceAccessory === accessory).length;
+		expect(count("sunglasses")).toBeGreaterThan(0);
+		expect(count("sunglasses")).toBeLessThan(all.length / 20);
+		expect(count("sunglasses")).toBeLessThan(count("glasses") / 2);
+	});
 });

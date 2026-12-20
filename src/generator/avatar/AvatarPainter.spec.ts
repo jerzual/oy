@@ -122,12 +122,21 @@ describe("parts", () => {
 		}
 	});
 
-	test.each(["glasses", "shades", "beard", "earring"] as const)(
+	test.each(["glasses", "sunglasses", "beard", "earring"] as const)(
 		"face accessory %s is drawn",
 		(faceAccessory) => {
 			expect(rows({ faceAccessory })).not.toEqual(bald);
 		},
 	);
+
+	test("glasses are white, sunglasses black, same shape", () => {
+		const eyeRows = (faceAccessory: "glasses" | "sunglasses") =>
+			paintAvatar({ ...traits, faceAccessory })
+				.toStrings({ white: "w", black: "k", subtext0: "a", peach: "s" })
+				.slice(5, 7);
+		expect(eyeRows("glasses")).toEqual([".....wwawwa.....", ".....wwswws....."]);
+		expect(eyeRows("sunglasses")).toEqual([".....kkkkkk.....", ".....kkskks....."]);
+	});
 
 	test("robots have a taller head with vents", () => {
 		const robot = paintAvatar({
