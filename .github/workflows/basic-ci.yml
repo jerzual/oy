@@ -12,12 +12,30 @@ env:
   NODE_VERSION: "26"
 
 jobs:
+  # installs dependencies once and caches node_modules:
+  # the other jobs restore it instead of installing.
+  # Skipped (cache lookup only) while the lockfile doesn't change.
   install:
     runs-on: ubuntu-latest
+    outputs:
+      cache-key: ${{ steps.key.outputs.key }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup pnpm and node.js
+      - name: Compute node_modules cache key
+        id: key
+        run: echo "key=${{ runner.os }}-node${{ env.NODE_VERSION }}-node-modules-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}" >> "$GITHUB_OUTPUT"
+      # lookup-only: checks the cache exists without downloading it; on a miss,
+      # node_modules is saved under this key at the end of the job
+      - name: Check node_modules cache
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Setup pnpm and node.js, install dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
         uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
@@ -35,7 +53,13 @@ jobs:
         uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
-          cache: true
+          install: false
+      - name: Restore node_modules
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: ${{ needs.install.outputs.cache-key }}
+          fail-on-cache-miss: true
       - name: Prepare
         run: pnpm run prepare
       - name: Build
@@ -54,7 +78,13 @@ jobs:
         uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
-          cache: true
+          install: false
+      - name: Restore node_modules
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: ${{ needs.install.outputs.cache-key }}
+          fail-on-cache-miss: true
       - name: Prepare
         run: pnpm run prepare
       - name: Lint
@@ -74,7 +104,13 @@ jobs:
         uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
-          cache: true
+          install: false
+      - name: Restore node_modules
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: ${{ needs.install.outputs.cache-key }}
+          fail-on-cache-miss: true
       - name: Prepare
         run: pnpm run prepare
       - name: Test
@@ -93,7 +129,13 @@ jobs:
         uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
-          cache: true
+          install: false
+      - name: Restore node_modules
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: ${{ needs.install.outputs.cache-key }}
+          fail-on-cache-miss: true
       - name: Prepare
         run: pnpm run prepare
       - name: Format check
