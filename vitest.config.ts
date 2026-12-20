@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 export default defineConfig({
 	plugins: [react({ exclude: [/node_modules/, /src\/server\//] })],
 	test: {
-		threads: false,
 		environment: "jsdom",
-		environmentOptions: { jsdom: { html: readFileSync("index.html") } },
-		exclude: [...configDefaults.exclude, "e2e/*"],
+		environmentOptions: {
+			jsdom: { html: readFileSync("index.html").toString() },
+		},
+		exclude: [...configDefaults.exclude, "e2e/**/*.ts"],
 	},
 });

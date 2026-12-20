@@ -13,15 +13,9 @@
 	"env": {
 		"browser": true
 	},
-	"globals": {
-		"foo": "readonly"
-	},
 	"settings": {
 		"react": {
 			"version": "19.3.1"
-		},
-		"custom": {
-			"option": true
 		}
 	},
 	"rules": {
@@ -36,7 +30,7 @@
 	},
 	"overrides": [
 		{
-			"files": ["*.test.ts", "*.spec.ts"],
+			"files": ["*.spec.ts", "*.spec.tsx"],
 			"rules": {
 				"@typescript-eslint/no-explicit-any": "warn"
 			}
