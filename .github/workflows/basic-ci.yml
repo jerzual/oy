@@ -92,6 +92,31 @@ jobs:
         run: pnpm run lint:github
         # continue-on-error: true
 
+  typecheck:
+    runs-on: ubuntu-latest
+    needs: [install]
+    outputs:
+      result: ${{ steps.run.outcome }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup pnpm and node.js
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@${{ env.NODE_VERSION }}
+          install: false
+      - name: Restore node_modules
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: ${{ needs.install.outputs.cache-key }}
+          fail-on-cache-miss: true
+      - name: Prepare
+        run: pnpm run prepare
+      - name: Typecheck
+        id: run
+        run: pnpm run typecheck
+
   test:
     runs-on: ubuntu-latest
     needs: [install]
@@ -145,7 +170,7 @@ jobs:
   aggregate:
     runs-on: ubuntu-latest
     if: ${{ !cancelled() }}
-    needs: [build, lint, test, format]
+    needs: [build, lint, typecheck, test, format]
     permissions:
       pull-requests: write
     steps:
@@ -162,11 +187,13 @@ jobs:
 
           BUILD="${{ needs.build.outputs.result }}"
           LINT="${{ needs.lint.outputs.result }}"
+          TYPECHECK="${{ needs.typecheck.outputs.result }}"
           TEST="${{ needs.test.outputs.result }}"
           FORMAT="${{ needs.format.outputs.result }}"
 
           if [ "$BUILD" = "success" ] \
           && [ "$LINT" = "success" ] \
+          && [ "$TYPECHECK" = "success" ] \
           && [ "$TEST" = "success" ] \
           && [ "$FORMAT" = "success" ]; then
             STATUS="PASSED"
@@ -183,6 +210,7 @@ jobs:
           |-------|--------|
           | $(icon "$BUILD") Build | ${BUILD} |
           | $(icon "$LINT") Lint | ${LINT} |
+          | $(icon "$TYPECHECK") Typecheck | ${TYPECHECK} |
           | $(icon "$TEST") Test | ${TEST} |
           | $(icon "$FORMAT") Format | ${FORMAT} |
           EOF
