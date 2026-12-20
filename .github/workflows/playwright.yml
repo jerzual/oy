@@ -12,17 +12,41 @@ env:
   NODE_VERSION: 26
 
 jobs:
-  test:
-    timeout-minutes: 60
+  # the browsers image tag must be the installed @playwright/test version,
+  # pinned (no range) in package.json
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      playwright: ${{ steps.playwright.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the @playwright/test version
+        id: playwright
+        run: |
+          version="$(jq -r '.devDependencies["@playwright/test"]' package.json)"
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error file=package.json::@playwright/test must be pinned to an exact version, got '$version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # runs inside the official Playwright image, the one used locally through
+  # docker compose: same browsers, fonts and OS, no browsers to install
+  test:
+    needs: [version]
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.version.outputs.playwright }}-noble
+    env:
+      # firefox refuses to start when $HOME isn't owned by the current user (root here)
+      HOME: /root
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
         with:
           runtime: node@${{ env.NODE_VERSION }}
           cache: true
-      - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps
       - name: Run Playwright tests
         run: pnpm exec playwright test
       - uses: actions/upload-artifact@v7

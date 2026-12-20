@@ -5,7 +5,11 @@ import { defineConfig, devices } from "@playwright/test";
  * E2E tests run on the host, the browsers run in the official Playwright docker image
  * (`playwright` service in docker-compose.yml, https://playwright.dev/docs/docker):
  * no browsers are installed on the host.
+ *
+ * On CI the whole job runs inside that same image (.github/workflows/playwright.yml),
+ * so the browsers are launched directly, without the remote connection.
  */
+const remoteBrowsers = !process.env.CI;
 
 /** the browsers image must match the installed @playwright/test version */
 const { version: playwrightVersion } = createRequire(import.meta.url)(
@@ -42,11 +46,13 @@ export default defineConfig({
 		baseURL: APP_URL,
 
 		/* connect to the browsers in the container instead of launching local ones */
-		connectOptions: {
-			wsEndpoint: BROWSERS_URL.replace(/^http/, "ws"),
-			// the browsers reach the host's localhost (the app) through the test runner
-			exposeNetwork: "<loopback>",
-		},
+		connectOptions: remoteBrowsers
+			? {
+					wsEndpoint: BROWSERS_URL.replace(/^http/, "ws"),
+					// the browsers reach the host's localhost (the app) through the test runner
+					exposeNetwork: "<loopback>",
+				}
+			: undefined,
 
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
 		trace: "on-first-retry",
@@ -75,16 +81,20 @@ export default defineConfig({
 	],
 
 	webServer: [
-		{
-			// the browsers server in docker. The first run pulls the image (~2 GB).
-			command: "docker compose up playwright",
-			url: BROWSERS_URL,
-			env: { PLAYWRIGHT_VERSION: playwrightVersion },
-			reuseExistingServer: !process.env.CI,
-			timeout: 10 * 60 * 1000,
-			// stopping a docker container needs SIGTERM, SIGKILL would leave it running
-			gracefulShutdown: { signal: "SIGTERM", timeout: 15_000 },
-		},
+		...(remoteBrowsers
+			? [
+					{
+						// the browsers server in docker. The first run pulls the image (~2 GB).
+						command: "docker compose up playwright",
+						url: BROWSERS_URL,
+						env: { PLAYWRIGHT_VERSION: playwrightVersion },
+						reuseExistingServer: true,
+						timeout: 10 * 60 * 1000,
+						// stopping a docker container needs SIGTERM, SIGKILL would leave it running
+						gracefulShutdown: { signal: "SIGTERM" as const, timeout: 15_000 },
+					},
+				]
+			: []),
 		{
 			// production build. Locally, a running `pnpm dev:server` is reused instead.
 			command: "pnpm build && pnpm start",

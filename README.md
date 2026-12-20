@@ -100,6 +100,10 @@ End-to-end tests need docker: the browsers run in the official Playwright image
 it. `pnpm e2e` starts that container and the app (production build on port 4000, or a
 running `pnpm dev:server`). No browsers to install on the host.
 
+On CI the tests run inside that same image, launching the browsers directly. Its tag is
+the `@playwright/test` version of `package.json`, which must stay pinned (no `^`): when
+upgrading, also update the default in `docker-compose.yml`.
+
 ## architecture
 
 **ServerState**
